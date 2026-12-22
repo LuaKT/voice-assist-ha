@@ -3,13 +3,13 @@
     "step": {
       "user": {
         "title": "Add an Echo Dot",
-        "description": "Open the Dot's settings page and press **Get a pairing code** under Home Assistant. The Dot can then see and control whatever you have exposed to Assist.",
+        "description": "Choose the Dot and enter the code from its settings page. To see one, press **Connect Home Assistant** there. The Dot can then see and control whatever you have exposed to Assist.",
         "data": {
-          "host": "Address of the Dot",
+          "host": "Echo Dot",
           "code": "Pairing code"
         },
         "data_description": {
-          "host": "As in the address of its settings page, such as 192.168.1.50",
+          "host": "If it isn't found, type the address of its settings page, such as 192.168.1.50.",
           "code": "Six digits. A code works once, for ten minutes."
         }
       },

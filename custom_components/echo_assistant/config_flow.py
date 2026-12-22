@@ -1,13 +1,20 @@
 """Pair with a Dot, using the code from its settings page."""
 
 from collections.abc import Mapping
+from ipaddress import IPv4Address
 from typing import Any
 
 import voluptuous as vol
+from homeassistant.components import network
 from homeassistant.config_entries import SOURCE_REAUTH, ConfigFlow, ConfigFlowResult
 from homeassistant.const import CONF_CODE, CONF_HOST, CONF_PORT
+from homeassistant.helpers.selector import (
+    SelectSelector,
+    SelectSelectorConfig,
+    SelectSelectorMode,
+)
 
-from .connection import Connection, Refused, Unreachable
+from .connection import Connection, Nearby, Refused, Unreachable, nearby
 from .const import CONF_KEY, CONF_PIN, DOMAIN, PORT
 
 
@@ -20,6 +27,30 @@ def _address(text: str) -> tuple[str, int]:
 
 class EchoFlow(ConfigFlow, domain=DOMAIN):
     VERSION = 1
+    # Those found nearby, as shown in the form, with their addresses.
+    _dots: dict[str, str] = {}
+
+    async def _look(self) -> dict[str, str]:
+        """The Dots on Home Assistant's own network that could be meant."""
+        dots: dict[str, Nearby] = {}
+        for address in await network.async_get_enabled_source_ips(self.hass):
+            if isinstance(address, IPv4Address):
+                dots |= {dot.pin: dot for dot in await nearby(address, PORT)}
+        added = self._async_current_ids()
+        return {
+            f"{dot.room or 'Echo Dot'} ({dot.host})": dot.host
+            for dot in dots.values()
+            if dot.waiting or dot.pin not in added
+        }
+
+    def _host(self) -> tuple[vol.Required, Any]:
+        """A choice of those found, where another address can be typed too."""
+        if not self._dots:
+            return vol.Required(CONF_HOST), str
+        shown = list(self._dots)
+        return vol.Required(CONF_HOST, default=shown[0]), SelectSelector(
+            SelectSelectorConfig(options=shown, custom_value=True, mode=SelectSelectorMode.DROPDOWN)
+        )
 
     async def _pair(self, host: str, port: int, code: str) -> dict[str, str]:
         """Finish the flow by returning no errors, with the data kept."""
@@ -45,13 +76,17 @@ class EchoFlow(ConfigFlow, domain=DOMAIN):
     async def async_step_user(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
         errors = {}
         if user_input is not None:
-            errors = await self._pair(*_address(user_input[CONF_HOST]), user_input[CONF_CODE])
+            host = self._dots.get(user_input[CONF_HOST], user_input[CONF_HOST])
+            errors = await self._pair(*_address(host), user_input[CONF_CODE])
             if not errors:
                 await self.async_set_unique_id(self._data[CONF_PIN])
                 # Pairing the same Dot again only gives it a new key.
                 self._abort_if_unique_id_configured(updates=self._data)
                 return self.async_create_entry(title=self._title, data=self._data)
-        schema = vol.Schema({vol.Required(CONF_HOST): str, vol.Required(CONF_CODE): str})
+        else:
+            self._dots = await self._look()
+        field, kind = self._host()
+        schema = vol.Schema({field: kind, vol.Required(CONF_CODE): str})
         return self.async_show_form(
             step_id="user", errors=errors,
             data_schema=self.add_suggested_values_to_schema(schema, user_input or {}),

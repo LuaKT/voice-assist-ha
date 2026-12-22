@@ -9,15 +9,19 @@ for a Dot running Amazon's.
 
 ## Install
 
-1. In the Home Assistant Marketplace, add
-   `https://github.com/LuaKT/voice-assist-ha` as an integration, then
-   install it. Or copy `custom_components/echo_assistant` into the
-   `custom_components` folder next to `configuration.yaml`.
+1. Install it from the Marketplace. Or copy
+   `custom_components/echo_assistant` into the `custom_components` folder next
+   to `configuration.yaml`.
+
+   [![Open this repository in the Marketplace of your Home Assistant.](https://my.home-assistant.io/badges/marketplace_repository.svg)](https://my.home-assistant.io/redirect/marketplace_repository/?owner=LuaKT&repository=voice-assist-ha&category=integration)
 2. Restart Home Assistant if it asks you to, or if you copied the folder.
-3. On the Dot's settings page, under **Home Assistant**, choose **Get a
-   pairing code**.
-4. Under **Settings › Devices & services › Add integration**, choose **Echo
-   Assistant** and enter the Dot's address and the code.
+3. On the Dot's settings page, choose **Connect Home Assistant**. It shows a
+   code.
+4. Choose **Open Home Assistant** there, or the button below. The form finds
+   the Dot and asks for the code. If it doesn't find it, type the address of
+   the Dot's settings page.
+
+   [![Start adding Echo Assistant to your Home Assistant.](https://my.home-assistant.io/badges/config_flow_start.svg)](https://my.home-assistant.io/redirect/config_flow_start/?domain=echo_assistant)
 
 It needs Home Assistant 2026.12.3 or later, the version it was tested with.
 
@@ -32,6 +36,9 @@ It needs Home Assistant 2026.12.3 or later, the version it was tested with.
 - Home Assistant connects to the Dot, never the other way round. Pairing
   creates a key and notes the Dot's certificate, so another device at the
   same address is turned away.
+- To find a Dot, the form tries port 28937 at the addresses next to Home
+  Assistant's own, up to 254 of them. It does this only when you open it, or
+  when a paired Dot stops answering.
 - Every action is checked again here. It has to be for an exposed device and
   belong to that kind of device.
 

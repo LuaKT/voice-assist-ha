@@ -8,7 +8,9 @@ import asyncio
 import hashlib
 import json
 import ssl
+from collections.abc import Awaitable, Callable
 from contextlib import suppress
+from dataclasses import dataclass
 from ipaddress import IPv4Address, ip_network
 from typing import Any
 
@@ -118,6 +120,49 @@ class Connection:
                 await self._writer.wait_closed()
 
 
+@dataclass(frozen=True)
+class Nearby:
+    """A Dot that answered."""
+
+    host: str
+    pin: str
+    room: str | None
+    # Its settings page shows a pairing code just now.
+    waiting: bool
+
+
+async def _each[T](near: IPv4Address, test: Callable[[str], Awaitable[T | None]]) -> list[T]:
+    """Try all addresses around this one, at most the usual size of a home network."""
+    if not near.is_private:
+        return []
+
+    async def one(address: str) -> T | None:
+        with suppress(Unreachable, Refused, OSError, EOFError, ValueError, asyncio.LimitOverrunError):
+            async with asyncio.timeout(2):
+                return await test(address)
+        return None
+
+    hosts = ip_network(f"{near}/24", strict=False).hosts()
+    return [f for f in await asyncio.gather(*(one(str(a)) for a in hosts)) if f is not None]
+
+
+async def nearby(near: IPv4Address, port: int) -> list[Nearby]:
+    """The Dots that run our software, those waiting to be paired first."""
+
+    async def ask(address: str) -> Nearby:
+        connection = await Connection.open(address, port)
+        told: dict[str, Any] = {}
+        try:
+            # An older Dot hangs up at this question, and is still a Dot.
+            with suppress(OSError, EOFError, ValueError):
+                told = await connection.greet({"type": "who"})
+        finally:
+            await connection.close()
+        return Nearby(address, connection.pin, told.get("room"), told.get("waiting") is True)
+
+    return sorted(await _each(near, ask), key=lambda dot: not dot.waiting)
+
+
 async def find(host: str, port: int, pin: str) -> str | None:
     """Look for a Dot that got a new address from the router.
 
@@ -127,20 +172,11 @@ async def find(host: str, port: int, pin: str) -> str | None:
         old = IPv4Address(host)
     except ValueError:
         return None
-    if not old.is_private:
-        return None
-    slots = asyncio.Semaphore(64)
 
     async def test(address: str) -> str | None:
-        async with slots:
-            with suppress(OSError, TimeoutError):
-                async with asyncio.timeout(2):
-                    reader, writer = await asyncio.open_connection(address, port, ssl=_context())
-                here = Connection(reader, writer)
-                await here.close()
-                return address if here.pin == pin else None
-        return None
+        reader, writer = await asyncio.open_connection(address, port, ssl=_context())
+        here = Connection(reader, writer)
+        await here.close()
+        return address if here.pin == pin and address != host else None
 
-    neighbours = ip_network(f"{old}/24", strict=False).hosts()
-    found = await asyncio.gather(*(test(str(a)) for a in neighbours if a != old))
-    return next((a for a in found if a), None)
+    return next(iter(await _each(old, test)), None)
