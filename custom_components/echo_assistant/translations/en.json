@@ -1,0 +1,36 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Add an Echo Dot",
+        "description": "Open the Dot's settings page and press **Get a pairing code** under Home Assistant. The Dot can then see and control whatever you have exposed to Assist.",
+        "data": {
+          "host": "Address of the Dot",
+          "code": "Pairing code"
+        },
+        "data_description": {
+          "host": "As in the address of its settings page, such as 192.168.1.50",
+          "code": "Six digits. A code works once, for ten minutes."
+        }
+      },
+      "again": {
+        "title": "Pair the Echo Dot again",
+        "description": "Get a new pairing code on the Dot's settings page, under Home Assistant.",
+        "data": {
+          "host": "Address of the Dot",
+          "code": "Pairing code"
+        }
+      }
+    },
+    "error": {
+      "cannot_connect": "The Dot does not answer at this address. Check the address, and that the Dot is on.",
+      "invalid_code": "That code is wrong or no longer valid. Get a new one on the Dot's settings page."
+    },
+    "abort": {
+      "already_configured": "This Dot was already added. It has been paired again.",
+      "another_dot": "This is a different Dot. Add it as a new device instead.",
+      "reauth_successful": "The Dot is paired again.",
+      "reconfigure_successful": "The Dot is paired again."
+    }
+  }
+}
