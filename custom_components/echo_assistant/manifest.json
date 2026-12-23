@@ -13,5 +13,8 @@
   "iot_class": "local_push",
   "issue_tracker": "https://github.com/LuaKT/voice-assist-ha/issues",
   "requirements": [],
-  "version": "0.2.0"
+  "version": "0.3.0",
+  "zeroconf": [
+    "_echo-assistant._tcp.local."
+  ]
 }

@@ -23,6 +23,11 @@ for a Dot running Amazon's.
 
    [![Start adding Echo Assistant to your Home Assistant.](https://my.home-assistant.io/badges/config_flow_start.svg)](https://my.home-assistant.io/redirect/config_flow_start/?domain=echo_assistant)
 
+With this installed, Home Assistant also notices a Dot whose software announces
+itself. It then appears under **Discovered** by itself, and only asks for the
+code. With several Dots, each has its own card, named by room and address, and
+its own code.
+
 It needs Home Assistant 2026.12.3 or later, the version it was tested with.
 
 ## What it shares
@@ -36,6 +41,8 @@ It needs Home Assistant 2026.12.3 or later, the version it was tested with.
 - Home Assistant connects to the Dot, never the other way round. Pairing
   creates a key and notes the Dot's certificate, so another device at the
   same address is turned away.
+- A Dot announces its room, address and certificate fingerprint on your own
+  network (multicast DNS). The integration only listens for that.
 - To find a Dot, the form tries port 28937 at the addresses next to Home
   Assistant's own, up to 254 of them. It does this only when you open it, or
   when a paired Dot stops answering.

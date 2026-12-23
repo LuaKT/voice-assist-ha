@@ -13,6 +13,16 @@
           "code": "Six digits. A code works once, for ten minutes."
         }
       },
+      "confirm": {
+        "title": "Add {name}",
+        "description": "Open [this Dot's settings page]({page}), press **Connect Home Assistant** and enter the code it shows. The Dot can then see and control whatever you have exposed to Assist.",
+        "data": {
+          "code": "Pairing code"
+        },
+        "data_description": {
+          "code": "Six digits. Each Dot shows its own. A code works once, for ten minutes."
+        }
+      },
       "again": {
         "title": "Pair the Echo Dot again",
         "description": "Get a new pairing code on the Dot's settings page, under Home Assistant.",
