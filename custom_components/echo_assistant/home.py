@@ -55,7 +55,11 @@ ATTRIBUTES = {
     "input_number": ("min", "max", "step"),
     "select": ("options",),
     "input_select": ("options",),
-    "weather": ("temperature", "humidity", "wind_speed"),
+    # The answer with a forecast has no units, so they come from here.
+    "weather": (
+        "temperature", "humidity", "wind_speed",
+        "temperature_unit", "wind_speed_unit", "precipitation_unit",
+    ),
     "calendar": ("message",),
 }
 SWITCHING = ("turn_on", "turn_off", "toggle")

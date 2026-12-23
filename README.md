@@ -35,6 +35,8 @@ It needs Home Assistant 2026.12.3 or later, the version it was tested with.
 - The Dot sees and controls what is exposed to **Assist** under **Settings ›
   Voice assistants › Expose**, and nothing else. That includes locks and
   garage doors if you expose them.
+- For the weather, expose a weather service such as **Forecast Home** there. The
+  Dot then reads its forecast when you ask about the weather.
 - Names, aliases, rooms and states go to the Dot over your own network, and
   changes follow as they happen. The Dot's software gives the names to the
   speech service it uses, so that it can recognise them.
