@@ -1,7 +1,9 @@
 """What the Dot gets to know about this home, and what it may do in it.
 
 Both follow the Expose page. What is not exposed to Assist is not sent, and
-cannot be controlled either, whatever the other end of the link asks for.
+cannot be controlled either, whatever the other end of the link asks for. The
+same goes for the entities of the Dot itself, which belong to the config entry
+`own`. It has its own volume and timers, and needs no way round to them.
 """
 
 import asyncio
@@ -86,7 +88,10 @@ def attributes(state: State) -> dict[str, Any]:
     return kept
 
 
-def exposed(hass: HomeAssistant, entity_id: str) -> bool:
+def exposed(hass: HomeAssistant, own: str, entity_id: str) -> bool:
+    entry = er.async_get(hass).async_get(entity_id)
+    if entry and entry.config_entry_id == own:
+        return False
     return async_should_expose(hass, ASSISTANT, entity_id)
 
 
@@ -120,7 +125,7 @@ def describe(hass: HomeAssistant, state: State) -> dict[str, Any]:
     }
 
 
-def everything(hass: HomeAssistant) -> tuple[list[str], set[str]]:
+def everything(hass: HomeAssistant, own: str) -> tuple[list[str], set[str]]:
     """The whole list as lines, and the entities in it."""
     lines = ['{"type":"begin"}']
     lines += [
@@ -135,7 +140,7 @@ def everything(hass: HomeAssistant) -> tuple[list[str], set[str]]:
     ]
     known = set()
     for state in hass.states.async_all():
-        if not exposed(hass, state.entity_id):
+        if not exposed(hass, own, state.entity_id):
             continue
         line = json_dumps(describe(hass, state))
         if len(line.encode()) > LINE:
@@ -147,13 +152,13 @@ def everything(hass: HomeAssistant) -> tuple[list[str], set[str]]:
     return lines, known
 
 
-def _hidden(hass: HomeAssistant, value: Any) -> str | None:
+def _hidden(hass: HomeAssistant, own: str, value: Any) -> str | None:
     """An entity named inside an action's data that is not exposed."""
     if isinstance(value, dict):
         value = [*value.keys(), *value.values()]
     if isinstance(value, (list, tuple)):
-        return next((h for v in value if (h := _hidden(hass, v))), None)
-    if isinstance(value, str) and hass.states.get(value) and not exposed(hass, value):
+        return next((h for v in value if (h := _hidden(hass, own, v))), None)
+    if isinstance(value, str) and hass.states.get(value) and not exposed(hass, own, value):
         return value
     return None
 
@@ -183,20 +188,20 @@ def _able(wanted: dict[str, Any], state: State) -> bool:
     return not features or any(has & f == f for f in features)
 
 
-async def run(hass: HomeAssistant, step: dict[str, Any]) -> Any:
+async def run(hass: HomeAssistant, own: str, step: dict[str, Any]) -> Any:
     """One action on some exposed entities. Returns what it answers with."""
     domain, service, ids = step["domain"], step["service"], step["ids"]
     data = step.get("data") or {}
     if not ids or not isinstance(ids, list):
         raise HomeAssistantError("no device was named")
     for entity_id in ids:
-        if not (state := hass.states.get(entity_id)) or not exposed(hass, entity_id):
+        if not (state := hass.states.get(entity_id)) or not exposed(hass, own, entity_id):
             raise HomeAssistantError("that device is not exposed to Assist")
         if domain != state.domain and not (domain == "homeassistant" and service in SWITCHING):
             raise HomeAssistantError(f"{domain} has no actions for {state.name}")
     if TARGETS & data.keys():
         raise HomeAssistantError("a device cannot be given as a field")
-    if hidden := _hidden(hass, data):
+    if hidden := _hidden(hass, own, data):
         raise HomeAssistantError(f"{hidden} is not exposed to Assist")
     if not hass.services.has_service(domain, service):
         raise HomeAssistantError(f"there is no action {domain}.{service}")
@@ -214,9 +219,9 @@ async def run(hass: HomeAssistant, step: dict[str, Any]) -> Any:
     return answer
 
 
-async def run_all(hass: HomeAssistant, steps: list[dict[str, Any]]) -> dict[str, Any]:
+async def run_all(hass: HomeAssistant, own: str, steps: list[dict[str, Any]]) -> dict[str, Any]:
     """Run them together. One that fails does not stop the others."""
-    results = await asyncio.gather(*(run(hass, s) for s in steps), return_exceptions=True)
+    results = await asyncio.gather(*(run(hass, own, s) for s in steps), return_exceptions=True)
     failed = [r for r in results if isinstance(r, BaseException)]
     for error in failed:
         if not isinstance(error, HomeAssistantError):
@@ -233,9 +238,9 @@ def _cut(data: Any) -> Any:
     return data if len(text) <= MOST_DATA else text[:MOST_DATA]
 
 
-async def actions(hass: HomeAssistant, entity_id: str) -> dict[str, Any]:
+async def actions(hass: HomeAssistant, own: str, entity_id: str) -> dict[str, Any]:
     """What can be done with one device, in as few words as will do."""
-    if not (state := hass.states.get(entity_id)) or not exposed(hass, entity_id):
+    if not (state := hass.states.get(entity_id)) or not exposed(hass, own, entity_id):
         return {"ok": False, "error": "that device is not exposed to Assist"}
     domain = state.domain
     described = (await async_get_all_descriptions(hass)).get(domain, {})

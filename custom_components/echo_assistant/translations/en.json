@@ -42,5 +42,92 @@
       "reauth_successful": "The Dot is paired again.",
       "reconfigure_successful": "The Dot is paired again."
     }
+  },
+  "entity": {
+    "binary_sensor": {
+      "microphone": {
+        "name": "Microphone"
+      },
+      "ringing": {
+        "name": "Ringing",
+        "state_attributes": {
+          "kind": {
+            "name": "What rings",
+            "state": {
+              "timer": "A timer",
+              "alarm": "An alarm",
+              "reminder": "A reminder"
+            }
+          }
+        }
+      }
+    },
+    "button": {
+      "identify": {
+        "name": "Identify"
+      },
+      "stop_ringing": {
+        "name": "Stop ringing"
+      }
+    },
+    "event": {
+      "button": {
+        "name": "Button",
+        "state_attributes": {
+          "event_type": {
+            "state": {
+              "action": "Action",
+              "volume_up": "Volume up",
+              "volume_down": "Volume down"
+            }
+          }
+        }
+      },
+      "wake_word": {
+        "name": "Wake word",
+        "state_attributes": {
+          "event_type": {
+            "state": {
+              "answered": "Answered here",
+              "answered_elsewhere": "Answered by another Echo"
+            }
+          }
+        }
+      }
+    },
+    "sensor": {
+      "activity": {
+        "name": "Activity",
+        "state": {
+          "idle": "Idle",
+          "listening": "Listening",
+          "thinking": "Thinking",
+          "speaking": "Speaking"
+        }
+      },
+      "next_alarm": {
+        "name": "Next alarm"
+      },
+      "next_alarm_name": {
+        "name": "Next alarm name"
+      },
+      "next_timer": {
+        "name": "Next timer"
+      },
+      "next_timer_length": {
+        "name": "Next timer length"
+      },
+      "next_timer_name": {
+        "name": "Next timer name"
+      }
+    }
+  },
+  "exceptions": {
+    "not_connected": {
+      "message": "The Echo Dot is not connected."
+    },
+    "not_done": {
+      "message": "The Echo Dot could not do that."
+    }
   }
 }

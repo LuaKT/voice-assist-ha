@@ -30,6 +30,27 @@ its own code.
 
 It needs Home Assistant 2026.12.3 or later, the version it was tested with.
 
+## The Dot in Home Assistant
+
+From version 0.4.0 the Dot is a device with entities of its own. Its software has to
+support this. With older software the Dot works as before and has no entities.
+
+| Entity | Shows or does |
+| --- | --- |
+| Media player | The volume. If the Dot can play music, also the song, play, pause, stop, next and previous |
+| Next timer, its name and length | The timer that ends first |
+| Next alarm and its name | The alarm that rings first |
+| Ringing | On while a timer, an alarm or a reminder rings. The attribute `kind` says which |
+| Stop ringing | Silences it |
+| Activity | Idle, listening, thinking or speaking |
+| Microphone | On, or off once the button on the Dot has cut the microphones off. It can only be changed there |
+| Wake word | An event when the Dot hears its name, and whether it or another Dot answered |
+| Button | An event for each press of the action button or a volume button |
+| Identify | Lights the ring and beeps, so that you can tell which Dot it is |
+
+The device page links to the Dot's settings page. A new Dot is put into the area with the
+name of its room, if you have one.
+
 ## What it shares
 
 - The Dot sees and controls what is exposed to **Assist** under **Settings ›
@@ -48,6 +69,10 @@ It needs Home Assistant 2026.12.3 or later, the version it was tested with.
 - To find a Dot, the form tries port 28937 at the addresses next to Home
   Assistant's own, up to 254 of them. It does this only when you open it, or
   when a paired Dot stops answering.
+- The Dot sends its volume, what it is doing, the times and names of its next timer and
+  alarm, and what it plays. Home Assistant keeps these in its history like any other
+  states. It never sends what was said.
+- A Dot can't see or control its own entities this way, even if you expose them.
 - Every action is checked again here. It has to be for an exposed device and
   belong to that kind of device.
 

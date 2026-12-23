@@ -1,0 +1,26 @@
+{
+  "entity": {
+    "binary_sensor": {
+      "microphone": {"default": "mdi:microphone", "state": {"off": "mdi:microphone-off"}},
+      "ringing": {"default": "mdi:bell-outline", "state": {"on": "mdi:bell-ring"}}
+    },
+    "button": {
+      "stop_ringing": {"default": "mdi:bell-off-outline"}
+    },
+    "event": {
+      "button": {"default": "mdi:gesture-tap-button"},
+      "wake_word": {"default": "mdi:account-voice"}
+    },
+    "sensor": {
+      "activity": {
+        "default": "mdi:chat-processing-outline",
+        "state": {"idle": "mdi:chat-sleep-outline", "listening": "mdi:ear-hearing", "speaking": "mdi:chat-outline"}
+      },
+      "next_alarm": {"default": "mdi:alarm"},
+      "next_alarm_name": {"default": "mdi:label-outline"},
+      "next_timer": {"default": "mdi:timer-outline"},
+      "next_timer_length": {"default": "mdi:timer-sand"},
+      "next_timer_name": {"default": "mdi:label-outline"}
+    }
+  }
+}
