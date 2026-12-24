@@ -2,7 +2,7 @@
 
 import asyncio
 import logging
-from collections.abc import Callable
+from collections.abc import Callable, Iterable
 from datetime import datetime
 from typing import Any
 
@@ -34,6 +34,8 @@ _LOGGER = logging.getLogger(__name__)
 # The Dot sends a ping every 25 seconds.
 SILENCE = 80
 RETRY = (1, 2, 5, 10, 20, 30)
+# A link that held this long was a good one, so the next try is soon again.
+HELD = 10
 # After about this many failures the Dot may have a new address.
 LOST = 8
 # Many entities can change at once, such as while Home Assistant starts.
@@ -91,31 +93,54 @@ class Link:
         self._known: set[str] = set()
         self._replies: list[str] = []
         self._changed: dict[str, None] = {}
+        # The last line about each, since the list.
+        self._sent: dict[str, str] = {}
         self._relist = True
         self._listed = float("-inf")
         self._session = 0
         self._wake = asyncio.Event()
+        self._since = float("inf")
         self.connected = False
 
     async def run(self) -> None:
-        failures = 0
+        """Connect again whenever the link ends, until the Dot wants a new pairing."""
+        loop = asyncio.get_running_loop()
+        failures, gone = 0, False
+        # What is in the log already, so as not to fill it.
+        said = ""
         while True:
+            self._since = float("inf")
             try:
+                if gone and failures % LOST == 0:
+                    await self._search()
+                gone = False
                 await self._serve()
             except Refused as error:
-                # Paired anew or disconnected on the Dot's page.
-                _LOGGER.warning("The Dot refused the link: %s", error)
-                self.entry.async_start_reauth(self.hass)
-                return
+                if str(error) == "key":
+                    # Paired anew or disconnected on the Dot's page.
+                    _LOGGER.warning("The Dot refused the link: %s", error)
+                    self.entry.async_start_reauth(self.hass)
+                    return
+                if repr(error) != said:
+                    said = repr(error)
+                    # A new pairing would be refused just the same.
+                    _LOGGER.error(
+                        "The Dot refused the link (%s). Update its software and this integration, "
+                        "so that both speak the same version", error,
+                    )
             except (Unreachable, WrongDot) as error:
                 if failures == 0:
                     _LOGGER.info("The Dot cannot be reached: %r", error)
-                failures += 1
+                gone = True
             except (OSError, EOFError, TimeoutError, ValueError, asyncio.LimitOverrunError) as error:
                 _LOGGER.info("The link to the Dot ended: %r", error)
-                failures = 1
-            if failures % LOST == 0:
-                await self._search()
+            except Exception as error:
+                if repr(error) != said:
+                    said = repr(error)
+                    _LOGGER.exception("The link to the Dot failed. It is tried again")
+            if loop.time() - self._since > HELD:
+                failures, said = 0, ""
+            failures += 1
             await asyncio.sleep(RETRY[min(failures, len(RETRY)) - 1])
 
     async def _search(self) -> None:
@@ -146,6 +171,7 @@ class Link:
             stop.append(listen(EVENT_STATE_CHANGED, self._state))
             stop.append(async_listen_entity_updates(self.hass, ASSISTANT, self._registry))
             self.connected = True
+            self._since = asyncio.get_running_loop().time()
             async with asyncio.TaskGroup() as group:
                 group.create_task(self._send(connection))
                 group.create_task(self._receive(connection))
@@ -192,9 +218,9 @@ class Link:
                 self._relist = False
                 self._listed = loop.time()
                 lines, self._known = home.everything(self.hass, self._own)
+                self._sent.clear()
             else:
-                states = (self.hass.states.get(entity_id) for entity_id in changed)
-                lines = [home.update(state) for state in states if state]
+                lines = self._news(changed)
                 if self._relist:
                     loop.call_at(due, self._wake.set)
             # The changes first, so a result finds them there.
@@ -202,6 +228,22 @@ class Link:
             # A busy sensor waits, and only its latest value is sent.
             if not replies and lines:
                 await self._pause()
+
+    def _news(self, changed: Iterable[str]) -> list[str]:
+        """Many changes are in something that the Dot is not told, such as when
+        a sensor was last heard."""
+        lines = []
+        for entity_id in changed:
+            if not (state := self.hass.states.get(entity_id)):
+                continue
+            line = home.update(state)
+            if line is None:
+                # The next list leaves it out.
+                self._relist = True
+            elif self._sent.get(entity_id) != line:
+                self._sent[entity_id] = line
+                lines.append(line)
+        return lines
 
     async def _pause(self) -> None:
         """A tenth of a second, unless a reply is ready before."""

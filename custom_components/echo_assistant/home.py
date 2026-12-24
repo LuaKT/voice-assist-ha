@@ -11,6 +11,7 @@ import logging
 from typing import Any
 
 from homeassistant.components.homeassistant.exposed_entities import async_should_expose
+from homeassistant.const import ENTITY_MATCH_ALL
 from homeassistant.core import Context, HomeAssistant, State, SupportsResponse
 from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers import (
@@ -67,6 +68,7 @@ ATTRIBUTES = {
 SWITCHING = ("turn_on", "turn_off", "toggle")
 # These choose targets, which the Dot names on its own and are checked.
 TARGETS = {"entity_id", "device_id", "area_id", "floor_id", "label_id"}
+# In bytes. What is cut is sent as text, where escapes can double it.
 MOST_DATA = 30_000
 
 
@@ -95,8 +97,22 @@ def exposed(hass: HomeAssistant, own: str, entity_id: str) -> bool:
     return async_should_expose(hass, ASSISTANT, entity_id)
 
 
-def update(state: State) -> str:
-    return json_dumps({
+def _line(state: State, message: dict[str, Any]) -> str | None:
+    """None if the Dot could not take it. Attributes come from other
+    integrations, and one that makes no sense must not end the link."""
+    try:
+        line = json_dumps(message)
+    except (TypeError, ValueError) as error:
+        _LOGGER.warning("%s has attributes that cannot be sent to the Dot: %s", state.entity_id, error)
+        return None
+    if len(line.encode()) > LINE:
+        _LOGGER.warning("%s has too many attributes for the Dot", state.entity_id)
+        return None
+    return line
+
+
+def update(state: State) -> str | None:
+    return _line(state, {
         "type": "state", "id": state.entity_id, "state": state.state[:200], "attrs": attributes(state),
     })
 
@@ -142,12 +158,9 @@ def everything(hass: HomeAssistant, own: str) -> tuple[list[str], set[str]]:
     for state in hass.states.async_all():
         if not exposed(hass, own, state.entity_id):
             continue
-        line = json_dumps(describe(hass, state))
-        if len(line.encode()) > LINE:
-            _LOGGER.warning("%s has too many attributes for the Dot", state.entity_id)
-            continue
-        known.add(state.entity_id)
-        lines.append(line)
+        if line := _line(state, describe(hass, state)):
+            known.add(state.entity_id)
+            lines.append(line)
     lines.append('{"type":"ready"}')
     return lines, known
 
@@ -158,8 +171,20 @@ def _hidden(hass: HomeAssistant, own: str, value: Any) -> str | None:
         value = [*value.keys(), *value.values()]
     if isinstance(value, (list, tuple)):
         return next((h for v in value if (h := _hidden(hass, own, v))), None)
-    if isinstance(value, str) and hass.states.get(value) and not exposed(hass, own, value):
-        return value
+    if not isinstance(value, str):
+        return None
+    # Home Assistant also takes several in one text.
+    ids = (part.strip() for part in value.lower().split(","))
+    return next((i for i in ids if hass.states.get(i) and not exposed(hass, own, i)), None)
+
+
+def _everyone(fields: dict[str, Any], data: dict[str, Any]) -> str | None:
+    """A field for entities that says "all", which are not only the exposed ones."""
+    for name, field in _flat(fields):
+        value = data.get(name)
+        if isinstance(value, str) and value.strip().lower() == ENTITY_MATCH_ALL:
+            if "entity" in (field.get("selector") or {}):
+                return name
     return None
 
 
@@ -209,6 +234,8 @@ async def run(hass: HomeAssistant, own: str, step: dict[str, Any]) -> Any:
     if "target" not in described:
         # Such as reloading every script. It would not be about this device.
         raise HomeAssistantError(f"{domain}.{service} is not for one device")
+    if name := _everyone(described.get("fields") or {}, data):
+        raise HomeAssistantError(f"{name} has to name each device")
     answers = hass.services.supports_response(domain, service) is not SupportsResponse.NONE
     answer = await hass.services.async_call(
         domain, service, {**data, "entity_id": ids},
@@ -234,8 +261,8 @@ async def run_all(hass: HomeAssistant, own: str, steps: list[dict[str, Any]]) ->
 
 
 def _cut(data: Any) -> Any:
-    text = json_dumps(data)
-    return data if len(text) <= MOST_DATA else text[:MOST_DATA]
+    text = json_dumps(data).encode()
+    return data if len(text) <= MOST_DATA else text[:MOST_DATA].decode(errors="ignore")
 
 
 async def actions(hass: HomeAssistant, own: str, entity_id: str) -> dict[str, Any]:
@@ -270,7 +297,7 @@ async def actions(hass: HomeAssistant, own: str, entity_id: str) -> dict[str, An
         if fields:
             entry["fields"] = fields
         out.append(entry)
-    return {"ok": True, "data": out}
+    return {"ok": True, "data": _cut(out)}
 
 
 def _flat(fields: dict[str, Any]) -> list[tuple[str, dict[str, Any]]]:
