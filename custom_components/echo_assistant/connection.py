@@ -129,6 +129,8 @@ class Nearby:
     room: str | None
     # Its settings page shows a pairing code just now.
     waiting: bool
+    # What to call it without a room.
+    device: str
 
 
 async def _each[T](near: IPv4Address, test: Callable[[str], Awaitable[T | None]]) -> list[T]:
@@ -158,7 +160,10 @@ async def nearby(near: IPv4Address, port: int) -> list[Nearby]:
                 told = await connection.greet({"type": "who"})
         finally:
             await connection.close()
-        return Nearby(address, connection.pin, told.get("room"), told.get("waiting") is True)
+        return Nearby(
+            address, connection.pin, told.get("room"), told.get("waiting") is True,
+            told.get("device", "Echo Dot"),
+        )
 
     return sorted(await _each(near, ask), key=lambda dot: not dot.waiting)
 

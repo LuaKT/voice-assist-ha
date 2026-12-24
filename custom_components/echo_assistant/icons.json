@@ -11,6 +11,9 @@
       "button": {"default": "mdi:gesture-tap-button"},
       "wake_word": {"default": "mdi:account-voice"}
     },
+    "number": {
+      "screen_brightness": {"default": "mdi:brightness-6"}
+    },
     "sensor": {
       "activity": {
         "default": "mdi:chat-processing-outline",
@@ -21,6 +24,10 @@
       "next_timer": {"default": "mdi:timer-outline"},
       "next_timer_length": {"default": "mdi:timer-sand"},
       "next_timer_name": {"default": "mdi:label-outline"}
+    },
+    "switch": {
+      "adaptive_brightness": {"default": "mdi:brightness-auto"},
+      "screen": {"default": "mdi:monitor", "state": {"off": "mdi:monitor-off"}}
     }
   }
 }

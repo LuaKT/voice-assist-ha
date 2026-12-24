@@ -1,4 +1,4 @@
-"""Voice control from an Echo Dot that runs our own image."""
+"""Voice control from an Echo that runs our own software."""
 
 from homeassistant.const import Platform
 from homeassistant.core import HomeAssistant
@@ -11,7 +11,9 @@ PLATFORMS = (
     Platform.BUTTON,
     Platform.EVENT,
     Platform.MEDIA_PLAYER,
+    Platform.NUMBER,
     Platform.SENSOR,
+    Platform.SWITCH,
 )
 
 

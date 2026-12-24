@@ -1,4 +1,4 @@
-"""What all entities of a Dot have in common."""
+"""What all entities of an Echo have in common."""
 
 from collections.abc import Callable, Iterable
 from typing import Any
@@ -40,20 +40,34 @@ class EchoEntity(Entity):
         )
 
 
+class ScreenEntity(EchoEntity):
+    """Unavailable while nothing is drawn on the screen."""
+
+    @property
+    def available(self) -> bool:
+        return bool(self._screen)
+
+    @property
+    def _screen(self) -> dict[str, Any]:
+        return self._told.get("screen") or {}
+
+
 @callback
 def add_once_told(
     entry: EchoConfigEntry,
     add: AddConfigEntryEntitiesCallback,
     make: Callable[[Link], Iterable[EchoEntity]],
+    part: str | None = None,
 ) -> None:
-    """A Dot with older software tells nothing about itself, and gets no entities."""
+    """A Dot with older software tells nothing about itself, and gets no entities.
+    `part` is something that not every Echo has."""
     link = entry.runtime_data
     done = False
 
     @callback
     def told() -> None:
         nonlocal done
-        if not done and link.state is not None:
+        if not done and link.state is not None and (part is None or link.state.get(part)):
             done = True
             add(make(link))
 

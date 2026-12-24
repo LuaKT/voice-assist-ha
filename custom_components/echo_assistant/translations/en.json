@@ -2,10 +2,10 @@
   "config": {
     "step": {
       "user": {
-        "title": "Add an Echo Dot",
-        "description": "Choose the Dot and enter the code from its settings page. To see one, press **Connect Home Assistant** there. The Dot can then see and control whatever you have exposed to Assist.",
+        "title": "Add an Echo",
+        "description": "Choose the Echo and enter the code from its settings page. To see one, press **Connect Home Assistant** there. The Echo can then see and control whatever you have exposed to Assist.",
         "data": {
-          "host": "Echo Dot",
+          "host": "Echo",
           "code": "Pairing code"
         },
         "data_description": {
@@ -15,32 +15,32 @@
       },
       "confirm": {
         "title": "Add {name}",
-        "description": "Open [this Dot's settings page]({page}), press **Connect Home Assistant** and enter the code it shows. The Dot can then see and control whatever you have exposed to Assist.",
+        "description": "Open [this Echo's settings page]({page}), press **Connect Home Assistant** and enter the code it shows. The Echo can then see and control whatever you have exposed to Assist.",
         "data": {
           "code": "Pairing code"
         },
         "data_description": {
-          "code": "Six digits. Each Dot shows its own. A code works once, for ten minutes."
+          "code": "Six digits. Each Echo shows its own. A code works once, for ten minutes."
         }
       },
       "again": {
-        "title": "Pair the Echo Dot again",
-        "description": "Get a new pairing code on the Dot's settings page, under Home Assistant.",
+        "title": "Pair the Echo again",
+        "description": "Get a new pairing code on the Echo's settings page, under Home Assistant.",
         "data": {
-          "host": "Address of the Dot",
+          "host": "Address of the Echo",
           "code": "Pairing code"
         }
       }
     },
     "error": {
-      "cannot_connect": "The Dot does not answer at this address. Check the address, and that the Dot is on.",
-      "invalid_code": "That code is wrong or no longer valid. Get a new one on the Dot's settings page."
+      "cannot_connect": "The Echo does not answer at this address. Check the address, and that the Echo is on.",
+      "invalid_code": "That code is wrong or no longer valid. Get a new one on the Echo's settings page."
     },
     "abort": {
-      "already_configured": "This Dot was already added. It has been paired again.",
-      "another_dot": "This is a different Dot. Add it as a new device instead.",
-      "reauth_successful": "The Dot is paired again.",
-      "reconfigure_successful": "The Dot is paired again."
+      "already_configured": "This Echo was already added. It has been paired again.",
+      "another_dot": "This is a different Echo. Add it as a new device instead.",
+      "reauth_successful": "The Echo is paired again.",
+      "reconfigure_successful": "The Echo is paired again."
     }
   },
   "entity": {
@@ -95,6 +95,11 @@
         }
       }
     },
+    "number": {
+      "screen_brightness": {
+        "name": "Screen brightness"
+      }
+    },
     "sensor": {
       "activity": {
         "name": "Activity",
@@ -104,6 +109,9 @@
           "thinking": "Thinking",
           "speaking": "Speaking"
         }
+      },
+      "illuminance": {
+        "name": "Illuminance"
       },
       "next_alarm": {
         "name": "Next alarm"
@@ -120,14 +128,22 @@
       "next_timer_name": {
         "name": "Next timer name"
       }
+    },
+    "switch": {
+      "adaptive_brightness": {
+        "name": "Adaptive brightness"
+      },
+      "screen": {
+        "name": "Screen"
+      }
     }
   },
   "exceptions": {
     "not_connected": {
-      "message": "The Echo Dot is not connected."
+      "message": "The Echo is not connected."
     },
     "not_done": {
-      "message": "The Echo Dot could not do that."
+      "message": "The Echo could not do that."
     }
   }
 }

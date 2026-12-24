@@ -58,16 +58,23 @@ type EchoConfigEntry = ConfigEntry[Link]
 
 @callback
 def register(
-    hass: HomeAssistant, entry: EchoConfigEntry, version: str | None = None
+    hass: HomeAssistant, entry: EchoConfigEntry, told: dict[str, Any] | None = None
 ) -> dr.DeviceEntry:
-    """Its address can change, and the version is known once it is connected."""
-    data = entry.data
-    more = {"sw_version": version} if version else {}
-    return dr.async_get(hass).async_get_or_create(
+    """Its address can change, and what it is itself it tells once it is connected."""
+    data, told = entry.data, told or {}
+    devices, identifiers = dr.async_get(hass), {(DOMAIN, data[CONF_PIN])}
+    more = {}
+    if version := told.get("version"):
+        more["sw_version"] = version
+    if model := told.get("model"):
+        more["model"] = model
+    elif devices.async_get_device(identifiers) is None:
+        # Only a Dot can have software that doesn't tell.
+        more["model"] = "Echo Dot (5th generation)"
+    return devices.async_get_or_create(
         config_entry_id=entry.entry_id,
-        identifiers={(DOMAIN, data[CONF_PIN])},
+        identifiers=identifiers,
         manufacturer="Amazon",
-        model="Echo Dot (5th generation)",
         name=entry.title,
         configuration_url=f"https://{data[CONF_HOST]}:{data[CONF_PORT]}/",
         **more,
@@ -275,7 +282,7 @@ class Link:
     @callback
     def _show(self, state: dict[str, Any]) -> None:
         if self.state is None:
-            register(self.hass, self.entry, state.get("version"))
+            register(self.hass, self.entry, state)
             # Only the first time. Later it is where the user has put it.
             if not er.async_entries_for_config_entry(er.async_get(self.hass), self._own):
                 self.entry.async_on_unload(async_call_later(self.hass, NAMED, self._place))

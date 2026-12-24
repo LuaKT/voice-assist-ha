@@ -1,4 +1,4 @@
-"""What comes next on a Dot, and what it is doing."""
+"""What comes next on an Echo, what it is doing, and how light it is there."""
 
 from collections.abc import Callable
 from dataclasses import dataclass
@@ -9,13 +9,14 @@ from homeassistant.components.sensor import (
     SensorDeviceClass,
     SensorEntity,
     SensorEntityDescription,
+    SensorStateClass,
 )
-from homeassistant.const import UnitOfTime
+from homeassistant.const import LIGHT_LUX, UnitOfTime
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 from homeassistant.helpers.typing import StateType
 
-from .entity import EchoEntity, add_once_told
+from .entity import EchoEntity, ScreenEntity, add_once_told
 from .link import EchoConfigEntry, Link
 
 PARALLEL_UPDATES = 0
@@ -71,6 +72,7 @@ async def async_setup_entry(
     hass: HomeAssistant, entry: EchoConfigEntry, async_add_entities: AddConfigEntryEntitiesCallback
 ) -> None:
     add_once_told(entry, async_add_entities, lambda link: [EchoSensor(link, d) for d in SENSORS])
+    add_once_told(entry, async_add_entities, lambda link: [Illuminance(link)], part="screen")
 
 
 class EchoSensor(EchoEntity, SensorEntity):
@@ -83,3 +85,18 @@ class EchoSensor(EchoEntity, SensorEntity):
     @property
     def native_value(self) -> StateType | datetime:
         return self.entity_description.read(self._told)
+
+
+class Illuminance(ScreenEntity, SensorEntity):
+    """What the screen sets its brightness by."""
+
+    _attr_device_class = SensorDeviceClass.ILLUMINANCE
+    _attr_state_class = SensorStateClass.MEASUREMENT
+    _attr_native_unit_of_measurement = LIGHT_LUX
+
+    def __init__(self, link: Link) -> None:
+        super().__init__(link, "illuminance")
+
+    @property
+    def native_value(self) -> int | None:
+        return self._screen.get("lux")

@@ -32,9 +32,9 @@ def _address(text: str) -> tuple[str, int]:
     return host, int(port) if port.isdecimal() else PORT
 
 
-def _label(room: str | None, host: str) -> str:
-    """Several Dots can have the same room, such as before it is set."""
-    return f"{room or 'Echo Dot'} ({host})"
+def _label(room: str | None, host: str, device: str = "Echo") -> str:
+    """Several can have the same room, such as before it is set."""
+    return f"{room or device} ({host})"
 
 
 class EchoFlow(ConfigFlow, domain=DOMAIN):
@@ -53,7 +53,7 @@ class EchoFlow(ConfigFlow, domain=DOMAIN):
                 dots |= {dot.pin: dot for dot in await nearby(address, PORT)}
         added = self._async_current_ids()
         return {
-            _label(dot.room, dot.host): dot.host
+            _label(dot.room, dot.host, dot.device): dot.host
             for dot in dots.values()
             if dot.waiting or dot.pin not in added
         }
@@ -83,7 +83,8 @@ class EchoFlow(ConfigFlow, domain=DOMAIN):
             return {"base": "cannot_connect"}
         finally:
             await connection.close()
-        self._title = f"Echo Dot ({reply.get('room') or host})"
+        # Only a Dot can have software that doesn't say what it is.
+        self._title = f"{reply.get('device', 'Echo Dot')} ({reply.get('room') or host})"
         self._data = {
             CONF_HOST: host, CONF_PORT: port, CONF_KEY: reply["key"], CONF_PIN: connection.pin,
         }
