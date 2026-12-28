@@ -37,7 +37,7 @@ support this. With older software the Echo works as before and has no entities.
 
 | Entity | Shows or does |
 | --- | --- |
-| Media player | The volume. If the Echo can play music, also the song, play, pause, stop, next and previous |
+| Media player | The volume. If the Echo can play music, also the song, its cover, play, pause, stop, next and previous |
 | Next timer, its name and length | The timer that ends first |
 | Next alarm and its name | The alarm that rings first |
 | Ringing | On while a timer, an alarm or a reminder rings. The attribute `kind` says which |
@@ -56,6 +56,9 @@ From version 0.5.0 an Echo Show has these as well:
 | Screen brightness | In percent. Setting it turns adaptive brightness off |
 | Adaptive brightness | Whether the screen follows the light in the room. Off, it stays as bright as it is |
 | Illuminance | The light that falls on the front of the Echo |
+
+Covers need version 0.6.0 and newer software on the Echo. They are there for music from Spotify,
+and Home Assistant fetches them from Spotify's servers. Music from a phone has none.
 
 The device page links to the Echo's settings page. A new Echo is put into the area with the
 name of its room, if you have one.

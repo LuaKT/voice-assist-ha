@@ -80,6 +80,13 @@ class Speaker(EchoEntity, MediaPlayerEntity):
         return self._song.get("album") or None
 
     @property
+    def media_image_url(self) -> str | None:
+        """Home Assistant fetches it and shows it to its users. The address comes from
+        the Echo, so it must not lead to something at home that only needs plain HTTP."""
+        url = self._song.get("cover") or ""
+        return url if url.startswith("https://") else None
+
+    @property
     def media_duration(self) -> int | None:
         return self._song.get("length") or None
 
